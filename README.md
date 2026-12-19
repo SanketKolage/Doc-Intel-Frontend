@@ -10,3 +10,5 @@ npm run build
 npm test
 
 The agent responds with grounded excerpts and chunk citations; page metadata is not yet implemented. Do not deploy until backend release gates and live integration tests pass.
+
+Phase 2: Document agent is the default, showing page citations when available and an expandable activity trace. The backend runs without any local model daemon; optional external model use is administrator-configured and off by default.

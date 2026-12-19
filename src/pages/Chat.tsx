@@ -8,6 +8,7 @@ interface Source {
   documentName: string;
   documentId: string;
   chunkIndex: number;
+  page?: number;
   relevanceScore: number;
   excerpt: string;
 }
@@ -18,6 +19,7 @@ interface ChatTurn {
   sources?: Source[];
   evidenceConfidence?: 'high' | 'medium' | 'low' | 'none';
   streaming?: boolean;
+  agentTrace?: string[];
 }
 
 interface ConversationSummary {
@@ -54,7 +56,7 @@ export default function Chat() {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [mode, setMode] = useState<'chat' | 'agent'>('chat');
+  const [mode, setMode] = useState<'chat' | 'agent'>('agent');
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const loadConversations = async () => {
@@ -79,6 +81,7 @@ export default function Chat() {
         content: m.content,
         sources: m.sources,
         evidenceConfidence: m.evidenceConfidence,
+        agentTrace: m.agentTrace,
       }))
     );
   };
@@ -101,7 +104,7 @@ export default function Chat() {
           setConversationId(event.data.conversationId);
           void loadConversations();
         } else if (event.type === 'sources') {
-          setTurns(t => t.map((turn, i) => i === t.length - 1 ? { ...turn, sources: event.data.sources, evidenceConfidence: event.data.evidenceConfidence } : turn));
+          setTurns(t => t.map((turn, i) => i === t.length - 1 ? { ...turn, sources: event.data.sources, evidenceConfidence: event.data.evidenceConfidence, agentTrace: event.data.agentTrace } : turn));
         } else if (event.type === 'chunk') {
           setTurns((t) => {
             const copy = [...t];
@@ -213,9 +216,15 @@ export default function Chat() {
                       <details className="mt-3 border-t border-slate-200 pt-2 dark:border-slate-700">
                         <summary className="cursor-pointer font-medium"><FileText size={13} className="inline mr-1" /> Sources ({turn.sources.length})</summary>
                         {turn.sources.map((source, index) => <div key={source.documentId + ':' + source.chunkIndex + ':' + index} className="mt-2 text-xs">
-                          <strong>[{index + 1}] {source.documentName} · Chunk {source.chunkIndex + 1}</strong>
+                          <strong>[{index + 1}] {source.documentName} · {source.page ? 'Page ' + source.page : 'Chunk ' + (source.chunkIndex + 1)}</strong>
                           <p className="whitespace-pre-wrap">{source.excerpt}</p>
                         </div>)}
+                      </details>
+                    )}
+                    {turn.agentTrace && turn.agentTrace.length > 0 && (
+                      <details className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                        <summary className="cursor-pointer">Agent activity</summary>
+                        <ol className="mt-1 list-decimal pl-5">{turn.agentTrace.map((step, index) => <li key={index}>{step.replace(/_/g, ' ')}</li>)}</ol>
                       </details>
                     )}
                     {turn.role === 'assistant' && turn.evidenceConfidence && turn.evidenceConfidence !== 'none' && (

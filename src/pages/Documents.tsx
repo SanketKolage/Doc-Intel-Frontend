@@ -10,13 +10,14 @@ interface Doc {
   originalName: string;
   mimeType: string;
   sizeBytes: number;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'deleting';
   chunkCount: number;
   errorMessage?: string;
   createdAt: string;
 }
 
 const statusColor: Record<string, string> = {
+  deleting: "bg-amber-100 text-amber-800",
   pending: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
   processing: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   completed: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',

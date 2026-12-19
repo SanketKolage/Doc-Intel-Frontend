@@ -54,6 +54,7 @@ export default function Chat() {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [mode, setMode] = useState<'chat' | 'agent'>('chat');
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const loadConversations = async () => {
@@ -95,10 +96,12 @@ export default function Chat() {
     setSending(true);
 
     try {
-      await streamChat({ question, conversationId, includeSources: false }, (event) => {
+      await streamChat({ question, conversationId, includeSources: mode === 'agent', mode }, (event) => {
         if (event.type === 'meta') {
           setConversationId(event.data.conversationId);
           void loadConversations();
+        } else if (event.type === 'sources') {
+          setTurns(t => t.map((turn, i) => i === t.length - 1 ? { ...turn, sources: event.data.sources, evidenceConfidence: event.data.evidenceConfidence } : turn));
         } else if (event.type === 'chunk') {
           setTurns((t) => {
             const copy = [...t];
@@ -140,6 +143,7 @@ export default function Chat() {
         <motion.button
           whileTap={{ scale: 0.97 }}
           onClick={newConversation}
+          disabled={sending}
           className="mb-3 w-full rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-500/20"
         >
           + New chat
@@ -152,6 +156,7 @@ export default function Chat() {
             <button
               key={c._id}
               onClick={() => openConversation(c._id)}
+              disabled={sending}
               className={`block w-full truncate rounded-xl px-3 py-2 text-left text-sm transition-colors ${
                 conversationId === c._id
                   ? 'bg-brand-50 text-brand-700 shadow-sm ring-1 ring-brand-100 dark:bg-brand-900/40 dark:text-brand-300 dark:ring-brand-800/50'
@@ -167,6 +172,12 @@ export default function Chat() {
       <div className="flex flex-1 flex-col">
         <div className="flex items-center justify-between border-b border-slate-200 bg-white/80 px-6 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
           <h2 className="font-semibold text-slate-800 dark:text-slate-100">Chat</h2>
+          <label className="flex items-center gap-2 text-sm">
+            <span>Mode</span>
+            <select aria-label="Chat mode" disabled={sending} value={mode} onChange={e => setMode(e.target.value === 'agent' ? 'agent' : 'chat')} className="rounded-lg border border-slate-300 bg-transparent p-2 dark:border-slate-700">
+              <option value="chat">General chat</option><option value="agent">Document agent</option>
+            </select>
+          </label>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -198,6 +209,15 @@ export default function Chat() {
                       <p className="whitespace-pre-wrap">{turn.content}</p>
                     )}
 
+                    {turn.role === 'assistant' && turn.sources && turn.sources.length > 0 && (
+                      <details className="mt-3 border-t border-slate-200 pt-2 dark:border-slate-700">
+                        <summary className="cursor-pointer font-medium"><FileText size={13} className="inline mr-1" /> Sources ({turn.sources.length})</summary>
+                        {turn.sources.map((source, index) => <div key={source.documentId + ':' + source.chunkIndex + ':' + index} className="mt-2 text-xs">
+                          <strong>[{index + 1}] {source.documentName} · Chunk {source.chunkIndex + 1}</strong>
+                          <p className="whitespace-pre-wrap">{source.excerpt}</p>
+                        </div>)}
+                      </details>
+                    )}
                     {turn.role === 'assistant' && turn.evidenceConfidence && turn.evidenceConfidence !== 'none' && (
                       <span
                         className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${confidenceColor[turn.evidenceConfidence]}`}

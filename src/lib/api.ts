@@ -81,7 +81,7 @@ export interface SseChatEvent {
  * support POST bodies or custom headers, so we read the fetch body stream directly).
  */
 export async function streamChat(
-  body: { question: string; conversationId?: string; includeSources?: boolean; mode?: 'chat' | 'agent' },
+  body: { question: string; conversationId?: string; includeSources?: boolean; allowExternalModel?: boolean; mode?: 'chat' | 'agent' },
   onEvent: (event: SseChatEvent) => void,
   signal?: AbortSignal
 ): Promise<void> {

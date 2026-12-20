@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL === 'same-origin'
+  ? ''
+  : (import.meta.env.VITE_API_URL || 'http://localhost:5000');
 
 let accessToken: string | null = localStorage.getItem('pados_access_token');
 let refreshingPromise: Promise<boolean> | null = null;
@@ -79,7 +81,7 @@ export interface SseChatEvent {
  * support POST bodies or custom headers, so we read the fetch body stream directly).
  */
 export async function streamChat(
-  body: { question: string; conversationId?: string; includeSources?: boolean },
+  body: { question: string; conversationId?: string; includeSources?: boolean; allowExternalModel?: boolean; mode?: 'chat' | 'agent' },
   onEvent: (event: SseChatEvent) => void,
   signal?: AbortSignal
 ): Promise<void> {
